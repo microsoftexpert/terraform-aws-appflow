@@ -1,4 +1,4 @@
-# tf-mod-aws-appflow — SCOPE
+# terraform-aws-appflow — SCOPE
 
 Composite module for Amazon AppFlow: secure, managed SaaS-to-AWS (and
 AWS-to-SaaS) data integration flows, plus the connector profiles that
@@ -33,18 +33,18 @@ resource type exists).
 - **Destination/source data stores** — the actual `aws_s3_bucket`,
   `aws_redshift_cluster`, etc. that a flow reads from or writes to. This
   module references them only by `bucket_name` / `object` / ARN; it never
-  creates them. Wire from `tf-mod-aws-s3-bucket` (`name`), `tf-mod-aws-redshift`
+  creates them. Wire from `terraform-aws-s3-bucket` (`name`), `terraform-aws-redshift`
   (not yet authored in this library — supplied as an opaque
   `intermediate_bucket_name`/`database_url` string/ARN per the AppFlow
   provider schema).
 - **IAM roles** — `metadata_catalog_config.glue_data_catalog.role_arn` is
   consumed by ARN only. This module never creates IAM roles or policies. Wire
-  from `tf-mod-aws-iam-role` (`arn`).
+  from `terraform-aws-iam-role` (`arn`).
 - **KMS keys** — `kms_arn` on both resources is consumed by ARN only. Wire
-  from `tf-mod-aws-kms` (`arn`).
+  from `terraform-aws-kms` (`arn`).
 - **Glue Data Catalog databases** — `metadata_catalog_config.glue_data_catalog
   .database_name` is a plain string reference to an existing Glue database
-  (no `tf-mod-aws-glue` output wired yet in this library at time of authoring).
+  (no `terraform-aws-glue` output wired yet in this library at time of authoring).
 - **SaaS-side OAuth applications** — the Salesforce connected app, Slack app,
   Zendesk OAuth client, etc. that issue `client_id`/`client_secret`/
   `access_token`/`refresh_token` values. These are configured entirely outside
@@ -54,14 +54,14 @@ resource type exists).
 
 | Input | Type | Source module |
 |---|---|---|
-| `connector_profiles[*].kms_arn` | `string` (KMS key ARN) | `tf-mod-aws-kms` (`arn`) |
-| `connector_profiles[*].properties.redshift.bucket_name` | `string` | `tf-mod-aws-s3-bucket` (`name`) |
-| `connector_profiles[*].properties.redshift.role_arn` | `string` (IAM role ARN) | `tf-mod-aws-iam-role` (`arn`) |
-| `flows[*].kms_arn` | `string` (KMS key ARN) | `tf-mod-aws-kms` (`arn`) |
-| `flows[*].source_flow_config.source_connector_properties.s3.bucket_name` | `string` | `tf-mod-aws-s3-bucket` (`name`) |
-| `flows[*].destination_flow_config_list[*].destination_connector_properties.s3.bucket_name` | `string` | `tf-mod-aws-s3-bucket` (`name`) |
-| `flows[*].destination_flow_config_list[*].destination_connector_properties.redshift.intermediate_bucket_name` | `string` | `tf-mod-aws-s3-bucket` (`name`) |
-| `flows[*].metadata_catalog_config.glue_data_catalog.role_arn` | `string` (IAM role ARN) | `tf-mod-aws-iam-role` (`arn`) |
+| `connector_profiles[*].kms_arn` | `string` (KMS key ARN) | `terraform-aws-kms` (`arn`) |
+| `connector_profiles[*].properties.redshift.bucket_name` | `string` | `terraform-aws-s3-bucket` (`name`) |
+| `connector_profiles[*].properties.redshift.role_arn` | `string` (IAM role ARN) | `terraform-aws-iam-role` (`arn`) |
+| `flows[*].kms_arn` | `string` (KMS key ARN) | `terraform-aws-kms` (`arn`) |
+| `flows[*].source_flow_config.source_connector_properties.s3.bucket_name` | `string` | `terraform-aws-s3-bucket` (`name`) |
+| `flows[*].destination_flow_config_list[*].destination_connector_properties.s3.bucket_name` | `string` | `terraform-aws-s3-bucket` (`name`) |
+| `flows[*].destination_flow_config_list[*].destination_connector_properties.redshift.intermediate_bucket_name` | `string` | `terraform-aws-s3-bucket` (`name`) |
+| `flows[*].metadata_catalog_config.glue_data_catalog.role_arn` | `string` (IAM role ARN) | `terraform-aws-iam-role` (`arn`) |
 | `flows[*].source_flow_config.connector_profile_name` / `destination_flow_config_list[*].connector_profile_name` | `string` | This module's own `connector_profiles` map, or an out-of-band profile name |
 
 ## Required IAM permissions
@@ -99,7 +99,7 @@ No `appflow` service-linked role is auto-created by these two resources.
   (source) or `s3:PutObject`/`s3:AbortMultipartUpload`/etc. (destination) —
   see the live provider's own example usage, which models this via
   `aws_s3_bucket_policy` + `aws_iam_policy_document`, not via any AppFlow
-  resource argument. Wire this policy from `tf-mod-aws-s3-bucket`'s policy
+  resource argument. Wire this policy from `terraform-aws-s3-bucket`'s policy
   input, not from this module.
 - **NPI / change-review posture.** AppFlow can move data containing NPI
   between systems (e.g. Salesforce → S3, ServiceNow → Redshift). Per Casey's
@@ -189,7 +189,7 @@ No `appflow` service-linked role is auto-created by these two resources.
   live v6.54.0 JSON schema marks it `required = true`. This module's
   `source_connector_properties.s3` type therefore requires `bucket_prefix`,
   matching the schema over the doc prose (the same "trust the JSON schema,
-  not just the markdown" discipline used in `tf-mod-aws-kinesis-firehose`).
+  not just the markdown" discipline used in `terraform-aws-kinesis-firehose`).
   The DESTINATION s3 block's `bucket_prefix`, by contrast, is genuinely
   optional per the schema.
 - **`destination_flow_config` is a repeatable block (`min_items = 1`, no
@@ -209,7 +209,7 @@ No `appflow` service-linked role is auto-created by these two resources.
 
 | Posture | Default | Opt-out |
 |---|---|---|
-| Connector profile / flow encryption | `kms_arn = null` (AppFlow-managed key) on both resources | Supply a customer-managed CMK ARN (wire from `tf-mod-aws-kms`) — Casey's recommends a CMK for any profile/flow touching NPI |
+| Connector profile / flow encryption | `kms_arn = null` (AppFlow-managed key) on both resources | Supply a customer-managed CMK ARN (wire from `terraform-aws-kms`) — Casey's recommends a CMK for any profile/flow touching NPI |
 | Connection mode | `connection_mode = "Public"` (AWS's own default and the only mode most SaaS connectors support) | Set `"Private"` where the connector supports AWS PrivateLink, to avoid the public internet path entirely |
 | Credential exposure in plan/state | `var.connector_profiles` marked `sensitive = true` in full (OAuth tokens/secrets/passwords never appear in plan output) | Not overridable — this is a hard floor, not a toggle |
 | Destination write-failure handling | `error_handling_config` is exposed (not defaulted to a specific bucket) on Salesforce/Redshift/Zendesk/generic destinations | Caller must supply `error_handling_config.bucket_name` to capture failed records; this module does not silently drop failures, but neither does it force a specific error bucket (AWS itself has no default error bucket) |

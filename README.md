@@ -39,19 +39,19 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ## 🗺️ Where this fits in the family
 
-`tf-mod-aws-appflow` is a **Phase 9 (Gap Closure Tier 2)** module. It is a pure consumer — it creates no IAM role, bucket, key, or secret of its own; every one of those is wired in by ARN/name from a foundation module.
+`terraform-aws-appflow` is a **Phase 9 (Gap Closure Tier 2)** module. It is a pure consumer — it creates no IAM role, bucket, key, or secret of its own; every one of those is wired in by ARN/name from a foundation module.
 
 ```mermaid
 flowchart LR
- iam["tf-mod-aws-iam-role"]
- s3["tf-mod-aws-s3-bucket"]
- kms["tf-mod-aws-kms"]
- secrets["tf-mod-aws-secrets-manager"]
- appflow["tf-mod-aws-appflow"]
- connect["tf-mod-aws-connect"]
- detective["tf-mod-aws-detective"]
- location["tf-mod-aws-location"]
- quicksight["tf-mod-aws-quicksight"]
+ iam["terraform-aws-iam-role"]
+ s3["terraform-aws-s3-bucket"]
+ kms["terraform-aws-kms"]
+ secrets["terraform-aws-secrets-manager"]
+ appflow["terraform-aws-appflow"]
+ connect["terraform-aws-connect"]
+ detective["terraform-aws-detective"]
+ location["terraform-aws-location"]
+ quicksight["terraform-aws-quicksight"]
 
  iam -- "role_arn (glue_data_catalog, redshift properties)" --> appflow
  s3 -- "bucket_name (source/destination S3, Redshift staging)" --> appflow
@@ -69,7 +69,7 @@ flowchart LR
  style appflow fill:#FF9900,color:#fff,stroke:#cc7a00,stroke-width:2px
 ```
 
-> ℹ️ `tf-mod-aws-redshift` (a Phase 1 database-family module) and `tf-mod-aws-glue` (Phase 3) are not required — Redshift `intermediate_bucket_name`/`database_url` and the Glue `database_name` are consumed as opaque caller-supplied strings per the live AppFlow provider schema.
+> ℹ️ `terraform-aws-redshift` (a Phase 1 database-family module) and `terraform-aws-glue` (Phase 3) are not required — Redshift `intermediate_bucket_name`/`database_url` and the Glue `database_name` are consumed as opaque caller-supplied strings per the live AppFlow provider schema.
 
 ---
 
@@ -77,7 +77,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
- subgraph AFMOD["tf-mod-aws-appflow"]
+ subgraph AFMOD["terraform-aws-appflow"]
  cp["aws_appflow_connector_profile.this<br/>for_each var.connector_profiles"]
  flow["aws_appflow_flow.this<br/>for_each var.flows"]
 
@@ -164,7 +164,7 @@ Least-privilege actions the **Terraform identity** needs.
 ## 📋 AWS Prerequisites
 
 - **SaaS-side OAuth app registration is OUTSIDE Terraform.** Before a Salesforce, Slack, ServiceNow, or Zendesk connector profile can authenticate, an administrator must register an OAuth app / connected app / API client in that external system — AWS/Terraform cannot perform this registration. In practice, complete the OAuth handshake once (console or CLI) to obtain a long-lived `refresh_token`/`access_token`, then supply it to this module for ongoing Terraform-managed reuse.
-- **S3 bucket policies for AppFlow are NOT managed by this module.** Both source and destination S3 buckets need a bucket policy granting `appflow.amazonaws.com` the relevant `s3:*` actions — wire this from `tf-mod-aws-s3-bucket`'s policy input.
+- **S3 bucket policies for AppFlow are NOT managed by this module.** Both source and destination S3 buckets need a bucket policy granting `appflow.amazonaws.com` the relevant `s3:*` actions — wire this from `terraform-aws-s3-bucket`'s policy input.
 - **PII / change-review posture.** AppFlow can move regulated data between systems — treat every entry in `var.flows` as sensitive configuration deserving the same change-review rigor as a database schema change.
 - **Region constraints.** None — AppFlow has no `us-east-1` global-resource requirement.
 - **Quotas.** 100 flows per account/Region and 100 connector profiles per account/Region (soft limits, default).
@@ -174,7 +174,7 @@ Least-privilege actions the **Terraform identity** needs.
 ## 📁 Module Structure
 
 ```
-tf-mod-aws-appflow/
+terraform-aws-appflow/
 ├── providers.tf # terraform{} + required_providers (aws >= 6.0, < 7.0); no provider block
 ├── variables.tf # connector_profiles (sensitive), flows, tags -- no timeouts variable
 ├── main.tf # aws_appflow_connector_profile.this + aws_appflow_flow.this, both for_each
@@ -189,7 +189,7 @@ tf-mod-aws-appflow/
 
 ```hcl
 module "appflow" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -219,7 +219,7 @@ module "appflow" {
       destination_flow_config_list = [{
         connector_type = "S3"
         destination_connector_properties = {
-          s3 = { bucket_name = module.landing_bucket.name } # tf-mod-aws-s3-bucket
+          s3 = { bucket_name = module.landing_bucket.name } # terraform-aws-s3-bucket
         }
       }]
       task = [{
@@ -243,10 +243,10 @@ module "appflow" {
 
 | Input | Type | Source module |
 |---|---|---|
-| `connector_profiles[*].kms_arn`, `flows[*].kms_arn` | `string` (KMS key ARN) | `tf-mod-aws-kms` (`arn`) |
-| `connector_profiles[*].properties.redshift.bucket_name`, `flows[*].*.destination_connector_properties.s3.bucket_name` | `string` | `tf-mod-aws-s3-bucket` (`name`) |
-| `connector_profiles[*].properties.redshift.role_arn`, `flows[*].metadata_catalog_config.glue_data_catalog.role_arn` | `string` (IAM role ARN) | `tf-mod-aws-iam-role` (`arn`) |
-| `connector_profiles[*].credentials.salesforce.client_credentials_arn` | `string` (Secrets Manager ARN) | `tf-mod-aws-secrets-manager` (`arn`) |
+| `connector_profiles[*].kms_arn`, `flows[*].kms_arn` | `string` (KMS key ARN) | `terraform-aws-kms` (`arn`) |
+| `connector_profiles[*].properties.redshift.bucket_name`, `flows[*].*.destination_connector_properties.s3.bucket_name` | `string` | `terraform-aws-s3-bucket` (`name`) |
+| `connector_profiles[*].properties.redshift.role_arn`, `flows[*].metadata_catalog_config.glue_data_catalog.role_arn` | `string` (IAM role ARN) | `terraform-aws-iam-role` (`arn`) |
+| `connector_profiles[*].credentials.salesforce.client_credentials_arn` | `string` (Secrets Manager ARN) | `terraform-aws-secrets-manager` (`arn`) |
 
 ### Emits
 
@@ -267,7 +267,7 @@ module "appflow" {
 
 ```hcl
 module "appflow_sf_to_s3" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -309,7 +309,7 @@ module "appflow_sf_to_s3" {
 
 ```hcl
 module "appflow_s3_to_sf" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -358,7 +358,7 @@ module "appflow_s3_to_sf" {
 
 ```hcl
 module "appflow_scheduled" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -413,7 +413,7 @@ module "appflow_scheduled" {
 # create every new flow with trigger_type = "OnDemand" first, review it, then
 # promote to "Scheduled" in a follow-up change once approved.
 module "appflow_review_gate" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     zendesk-support = {
@@ -455,18 +455,18 @@ module "appflow_review_gate" {
 
 ```hcl
 module "appflow_cmk" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     redshift-warehouse = {
       connector_type = "Redshift"
-      kms_arn        = module.appflow_kms.arn # tf-mod-aws-kms
+      kms_arn        = module.appflow_kms.arn # terraform-aws-kms
       credentials    = { redshift = { username = "appflow_svc", password = var.redshift_password } }
       properties = {
         redshift = {
           bucket_name  = module.redshift_staging_bucket.name
           database_url = "jdbc:redshift://casey-cluster.abc123.us-east-1.redshift.amazonaws.com:5439/analytics"
-          role_arn     = module.redshift_appflow_role.arn # tf-mod-aws-iam-role
+          role_arn     = module.redshift_appflow_role.arn # terraform-aws-iam-role
         }
       }
     }
@@ -513,7 +513,7 @@ module "appflow_cmk" {
 # ~ connector_profiles = (sensitive value)
 # never the individual client_secret / refresh_token / password fields.
 module "appflow_secrets_demo" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     slack-notifications = {
@@ -560,7 +560,7 @@ module "appflow_secrets_demo" {
 
 ```hcl
 module "appflow_servicenow" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     servicenow-itsm = {
@@ -602,7 +602,7 @@ module "appflow_servicenow" {
 
 ```hcl
 module "appflow_multi_destination" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -652,7 +652,7 @@ module "appflow_multi_destination" {
 
 ```hcl
 module "appflow_masked_export" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -702,7 +702,7 @@ module "appflow_masked_export" {
 
 ```hcl
 module "appflow_cataloged" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -737,7 +737,7 @@ module "appflow_cataloged" {
       metadata_catalog_config = {
         glue_data_catalog = {
           database_name = "casey_crm_catalog"
-          role_arn      = module.glue_catalog_role.arn # tf-mod-aws-iam-role
+          role_arn      = module.glue_catalog_role.arn # terraform-aws-iam-role
           table_prefix  = "appflow_"
         }
       }
@@ -760,7 +760,7 @@ locals {
 }
 
 module "appflow_domains" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -812,7 +812,7 @@ import {
 }
 
 module "appflow" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -852,7 +852,7 @@ module "appflow" {
 # Opting out of the CMK-preferred posture. Only acceptable for non-PII,
 # ephemeral sandbox flows -- never for member/borrower data.
 module "appflow_sandbox" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     sandbox-slack = {
@@ -901,7 +901,7 @@ provider "aws" {
 }
 
 module "appflow_tagged" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -946,27 +946,27 @@ module "appflow_tagged" {
 ```hcl
 # Customer-managed CMK for both the connector profile and the flow
 module "appflow_kms" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-kms?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-kms?ref=v1.0.0"
   name   = "casey-appflow"
 }
 
 # Secrets Manager secret holding the Salesforce connected-app client credentials
 module "salesforce_oauth_secret" {
-  source      = "git::https://github.com/microsoftexpert/tf-mod-aws-secrets-manager?ref=v1.0.0"
+  source      = "git::https://github.com/microsoftexpert/terraform-aws-secrets-manager?ref=v1.0.0"
   name        = "casey/appflow/salesforce-oauth"
   kms_key_arn = module.appflow_kms.arn
 }
 
 # Redshift staging bucket
 module "redshift_staging_bucket" {
-  source      = "git::https://github.com/microsoftexpert/tf-mod-aws-s3-bucket?ref=v1.0.0"
+  source      = "git::https://github.com/microsoftexpert/terraform-aws-s3-bucket?ref=v1.0.0"
   name        = "casey-appflow-redshift-staging"
   kms_key_arn = module.appflow_kms.arn
 }
 
 # IAM role AppFlow assumes to write into Redshift via the Data API
 module "redshift_appflow_role" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-role?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-role?ref=v1.0.0"
   name   = "casey-appflow-redshift"
 
   assume_role_policy = jsonencode({
@@ -1003,7 +1003,7 @@ module "redshift_appflow_role" {
 # module.redshift_appflow_role.arn -- never "*" (see Required IAM Permissions).
 
 module "appflow" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-appflow?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-appflow?ref=v1.0.0"
 
   connector_profiles = {
     salesforce-crm = {
@@ -1142,7 +1142,7 @@ Secure-by-default posture and the explicit opt-out for each:
 
 | Hardened default | Behavior | Opt-out / control |
 |---|---|---|
-| **Encryption (connector profiles + flows)** | `kms_arn = null` (AppFlow-managed key) by default on both resources | Supply a customer-managed CMK ARN (wire from `tf-mod-aws-kms`) — recommends a CMK for any profile/flow touching PII |
+| **Encryption (connector profiles + flows)** | `kms_arn = null` (AppFlow-managed key) by default on both resources | Supply a customer-managed CMK ARN (wire from `terraform-aws-kms`) — recommends a CMK for any profile/flow touching PII |
 | **Connection mode** | `connection_mode = "Public"` (AWS's own default) | Set `"Private"` to route over AWS PrivateLink where the connector supports it |
 | **Credential exposure** | `var.connector_profiles` marked `sensitive = true` in full | Not overridable — a hard floor |
 | **Destination write-failure handling** | `error_handling_config` exposed on Salesforce/Redshift/Zendesk/generic destinations | Caller must supply `error_handling_config.bucket_name` to capture failed records — this module never silently drops failures, but also never forces a specific error bucket |
@@ -1236,7 +1236,7 @@ tags_all = {
 - AWS — *Amazon AppFlow User Guide* (supported connectors, flow triggers, data transformation tasks)
 - AWS — *Amazon AppFlow API Reference* (`CreateConnectorProfile`, `CreateFlow`, `StartFlow`)
 - AWS — *Amazon AppFlow quotas*
-- — `tf-mod-aws-iam-role`, `tf-mod-aws-s3-bucket`, `tf-mod-aws-kms`, `tf-mod-aws-secrets-manager` (sibling modules)
+- — `terraform-aws-iam-role`, `terraform-aws-s3-bucket`, `terraform-aws-kms`, `terraform-aws-secrets-manager` (sibling modules)
 
 ---
 

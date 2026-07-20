@@ -39,7 +39,7 @@ FORCE-NEW identity -- AppFlow has no RenameConnectorProfile operation).
  - kms_arn: (Optional) ARN of a customer-managed KMS key (CMK) used
  to encrypt the profile's stored credentials. Null
  (default) uses the AppFlow-managed key. Wire from
- tf-mod-aws-kms (arn output) for PII-bearing profiles
+ terraform-aws-kms (arn output) for PII-bearing profiles
  per our CMK-preferred posture (see SCOPE.md
  "Secure-by-default decisions").
  - credentials: (Required) Exactly one of salesforce / slack /
@@ -78,8 +78,8 @@ FORCE-NEW identity -- AppFlow has no RenameConnectorProfile operation).
  - redshift: { bucket_name (Required), bucket_prefix?,
  cluster_identifier?, database_name?, database_url?,
  data_api_role_arn?, role_arn (Required) }. bucket_name
- wires from tf-mod-aws-s3-bucket (name); role_arn wires
- from tf-mod-aws-iam-role (arn).
+ wires from terraform-aws-s3-bucket (name); role_arn wires
+ from terraform-aws-iam-role (arn).
 
 SaaS-side OAuth app registration (Salesforce connected app, Slack app, Zendesk
 OAuth client, etc.) must be completed OUTSIDE Terraform before a connector
@@ -222,7 +222,7 @@ name (becomes the flow's `name`, which is also its FORCE-NEW identity).
  - kms_arn: (Optional) ARN of a customer-managed KMS key
  (CMK) for the flow's stored definition. Null
  (default) uses the AppFlow-managed key. Wire
- from tf-mod-aws-kms (arn output) -- our
+ from terraform-aws-kms (arn output) -- our
  secure-by-default recommendation is to always
  supply a CMK for flows that move PII (see
  SCOPE.md "Secure-by-default decisions").
@@ -317,7 +317,7 @@ name (becomes the flow's `name`, which is also its FORCE-NEW identity).
  36000), schedule_start_time?, timezone? } } }.
  - metadata_catalog_config: (Optional) { glue_data_catalog? {
  database_name (Required), role_arn (Required,
- wire from tf-mod-aws-iam-role arn),
+ wire from terraform-aws-iam-role arn),
  table_prefix (Required) } }.
 
 > AppFlow can move data containing PII between systems -- treat every flow
@@ -537,7 +537,7 @@ EOT
 # Terraform `timeouts {}` block in the live v6.54.0 schema (confirmed via
 # `terraform providers schema -json` -- no "timeouts" key in either
 # resource's block_types), so this module deliberately omits the usual
-# `timeouts` tail variable found in most tf-mod-aws-* composites.
+# `timeouts` tail variable found in most terraform-aws-* composites.
 #
 # NOTE: `tags` applies ONLY to aws_appflow_flow.this -- the live
 # aws_appflow_connector_profile schema has NO `tags` / `tags_all` argument at
